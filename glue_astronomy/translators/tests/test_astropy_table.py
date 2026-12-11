@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from astropy.table import Table, QTable
+from astropy.table import MaskedColumn, Table, QTable
 import astropy.units as u
 from astropy.tests.helper import assert_quantity_allclose
 from glue.core import Data, DataCollection
@@ -33,3 +33,29 @@ def test_table(table_class):
             assert np.all(table[column] == table[column])
         else:
             assert_quantity_allclose(table[column].value, table_from_data[column].value)
+
+
+@pytest.mark.parametrize('table_class', (Table, QTable))
+def test_table_masked_string(table_class):
+
+    column = MaskedColumn(['star', 'galaxy', 'quasar'], mask=[False, True, False])
+    table = table_class({'kind': column})
+
+    data_collection = DataCollection()
+    data_collection['test table'] = table
+    data = data_collection['test table']
+
+    assert list(data['kind']) == ['star', '', 'quasar']
+
+
+@pytest.mark.parametrize('table_class', (Table, QTable))
+def test_table_masked_boolean(table_class):
+
+    column = MaskedColumn([True, False, False], mask=[False, True, False])
+    table = table_class({'flag': column})
+
+    data_collection = DataCollection()
+    data_collection['test table'] = table
+    data = data_collection['test table']
+
+    np.testing.assert_equal(data['flag'], [1, np.nan, 0])

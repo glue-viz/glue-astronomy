@@ -45,10 +45,17 @@ class AstropyTableHandler:
 
             if hasattr(c, 'mask'):
                 # fill array for now
-                try:
-                    c = c.filled(fill_value=np.nan)
-                except (ValueError, TypeError):  # assigning nan to integer dtype
-                    c = c.filled(fill_value=-1)
+                if c.dtype.kind == 'b':
+                    # NaN would be cast to True, so convert to float first
+                    c = c.astype(float)
+                if c.dtype.kind in 'SU':
+                    # NaN would be cast to a string such as 'n' or 'nan'
+                    c = c.filled(fill_value='')
+                else:
+                    try:
+                        c = c.filled(fill_value=np.nan)
+                    except (ValueError, TypeError):  # assigning nan to integer dtype
+                        c = c.filled(fill_value=-1)
 
             data.add_component(Component.autotyped(c, units=u), column_name)
 
